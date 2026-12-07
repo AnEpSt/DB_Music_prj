@@ -1,0 +1,3 @@
+*.txt
+/dll_for_deploy
+/build
