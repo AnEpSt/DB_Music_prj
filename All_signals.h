@@ -18,6 +18,8 @@ signals:
 
 
     void info_for_insert(QStringList &tables, std::vector<QStringList> &atr_by_tables);
+    void info_for_update(QStringList &tables, std::vector<QStringList> &atr_by_tables);
+    void info_for_index(QStringList &tables, std::vector<QStringList> &atr_by_tables);
 
     void insert_in_bd(const QString &TableName, std::vector<QString> &atribute,QVariantList &Value);
     void read_table_all(const  QString &Table);
@@ -32,6 +34,9 @@ signals:
 
     void index_bd(QString &TableName,QString &Atr);
 
+    void insert_state(bool state);
+    void index_state(bool state);
+    void update_state(bool state);
 };
 
 

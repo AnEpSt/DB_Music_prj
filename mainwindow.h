@@ -38,6 +38,8 @@ private:
 
     bool IS_BD_CONNECT = 0 ;
 
+    bool TAB_ROWS =  0;
+
 public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();

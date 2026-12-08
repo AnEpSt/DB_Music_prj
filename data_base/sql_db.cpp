@@ -1,6 +1,7 @@
 #include "SQL_DB.h"
 #include "structs.h"
 
+#define PASSWD "postgress"
 SQL_DB::SQL_DB(all_signals *sig)
 {
     qDebug()<<QSqlDatabase::drivers();
@@ -21,148 +22,165 @@ SQL_DB::SQL_DB(all_signals *sig)
     connect(sig_db,&all_signals::any_sql_get,this,&SQL_DB::SQL_ANY);
     connect(sig_db,&all_signals::update_bd,this,&SQL_DB::SQL_UPDATE);
     connect(sig_db,&all_signals::index_bd,this,&SQL_DB::SQL_INDEX);
-
-
 }
+
+
 
 void SQL_DB::connet_to_data_base()
 {
-    qDebug()<<"Подключение к БД";
-    db->setHostName("localhost");
-    db->setDatabaseName("music_db");
-    db->setPort(5432);
-    db->setUserName("postgres");
-    db->setPassword("postgress");
+    IS_CONNECT = !IS_CONNECT;
 
-    /*ini_path = QDir::currentPath()+"/app_set.ini";
-
-    QFileInfo fileInfo(ini_path);
-
-    QString login = "";
-    QString password = "";
-
-    if (fileInfo.exists() && fileInfo.isFile())
+    if (IS_CONNECT)
     {
-        QSettings sett(ini_path, QSettings::IniFormat);
+        qDebug()<<"Подключение к БД";
+        db->setHostName("localhost");
+        db->setDatabaseName("music_db");
+        db->setPort(5432);
+        db->setUserName("postgres");
+        db->setPassword(PASSWD);
 
-        root_access = sett.value("access/root_bd",false).toBool();
+        /*ini_path = QDir::currentPath()+"/app_set.ini";
 
-        if (root_access)
+        QFileInfo fileInfo(ini_path);
+
+        QString login = "";
+        QString password = "";
+
+        if (fileInfo.exists() && fileInfo.isFile())
         {
-            qDebug()<<"mysql под qt_root";
-            login = sett.value("qt_root/login").toString();
-            password = sett.value("qt_root/password").toString();
+            QSettings sett(ini_path, QSettings::IniFormat);
+
+            root_access = sett.value("access/root_bd",false).toBool();
+
+            if (root_access)
+            {
+                qDebug()<<"mysql под qt_root";
+                login = sett.value("qt_root/login").toString();
+                password = sett.value("qt_root/password").toString();
+            }
+            else
+            {
+                qDebug()<<"mysql под qt_user";
+                login = sett.value("qt_user/login").toString();
+                password = sett.value("qt_user/password").toString();
+            }
         }
         else
         {
             qDebug()<<"mysql под qt_user";
-            login = sett.value("qt_user/login").toString();
-            password = sett.value("qt_user/password").toString();
-        }
-    }
-    else
-    {
-        qDebug()<<"mysql под qt_user";
-        login = "QTConnect";
-        password = "qtAccess";
-    }
-
-    db->setUserName(login);
-    db->setPassword(password);
-    */
-
-
-    if (db->open())
-    {
-        QSqlQuery query(*db);
-        query.exec("SET client_min_messages TO WARNING;");
-
-        if (!query.exec("CREATE TABLE IF NOT EXISTS Genres ("
-                        "genre_id SERIAL PRIMARY KEY, "
-                        "genre_name VARCHAR(50) NOT NULL UNIQUE);"))
-        {
-            qDebug() << "Ошибка Genres:" << query.lastError().text();
+            login = "QTConnect";
+            password = "qtAccess";
         }
 
-        if (!query.exec("CREATE TABLE IF NOT EXISTS Artists ("
-                        "artist_id SERIAL PRIMARY KEY, "
-                        "artist_name VARCHAR(100) NOT NULL, "
-                        "country VARCHAR(50) DEFAULT 'Не указана', "
-                        "debut_year INT CHECK (debut_year >= 1900 AND debut_year <= 2026));"))
+        db->setUserName(login);
+        db->setPassword(password);
+        */
+
+
+        if (db->open())
         {
-            qDebug() << "Ошибка Artists:" << query.lastError().text();
-        }
+            QSqlQuery query(*db);
+            query.exec("SET client_min_messages TO WARNING;");
 
-        if (!query.exec("CREATE TABLE IF NOT EXISTS Albums ("
-                        "album_id SERIAL PRIMARY KEY, "
-                        "title VARCHAR(150) NOT NULL, "
-                        "release_year INT NOT NULL CHECK (release_year >= 1900), "
-                        "artist_id INT NOT NULL, "
-                        "total_duration INT NOT NULL DEFAULT 0 CHECK (total_duration >= 0), "
-                        "FOREIGN KEY (artist_id) REFERENCES Artists(artist_id));"))
-        {
-            qDebug() << "Ошибка Albums:" << query.lastError().text();
-        }
-
-        if (!query.exec("CREATE TABLE IF NOT EXISTS Tracks ("
-                        "track_id SERIAL PRIMARY KEY, "
-                        "title VARCHAR(150) NOT NULL, "
-                        "duration_sec INT NOT NULL CHECK (duration_sec > 0), "
-                        "track_number INT NOT NULL CHECK (track_number > 0), "
-                        "album_id INT NOT NULL, "
-                        "genre_id INT NOT NULL, "
-                        "UNIQUE (album_id, track_number), "
-                        "FOREIGN KEY (album_id) REFERENCES Albums(album_id), "
-                        "FOREIGN KEY (genre_id) REFERENCES Genres(genre_id));"))
-        {
-            qDebug() << "Ошибка Tracks:" << query.lastError().text();
-        }
-
-        if (!query.exec("CREATE TABLE IF NOT EXISTS Playlists ("
-                        "playlist_id SERIAL PRIMARY KEY, "
-                        "playlist_name VARCHAR(100) NOT NULL UNIQUE, "
-                        "created_at DATE NOT NULL DEFAULT CURRENT_DATE);"))
-        {
-            qDebug() << "Ошибка Playlists:" << query.lastError().text();
-        }
-
-        if (!query.exec("CREATE TABLE IF NOT EXISTS Playlist_Tracks ("
-                        "playlist_id INT, "
-                        "track_id INT, "
-                        "added_date DATE NOT NULL DEFAULT CURRENT_DATE, "
-                        "PRIMARY KEY (playlist_id, track_id), "
-                        "FOREIGN KEY (playlist_id) REFERENCES Playlists(playlist_id), "
-                        "FOREIGN KEY (track_id) REFERENCES Tracks(track_id));"))
-        {
-            qDebug() << "Ошибка Playlist_Tracks:" << query.lastError().text();
-        }
-
-        QString color = "green";
-        emit sig_db->set_color(GUI_OBJ::CONN_BTN, color);
-
-        QStringList tableList = db->tables();
-
-        if (!tableList.isEmpty()) emit sig_db->return_tables(tableList);
-
-        QStringList atributes;
-        for (int i = 0; i < tableList.size(); i++)
-        {
-            QSqlRecord rec = db->record(tableList[i]);
-            for (int j = 0; j < rec.count(); j++)
+            if (!query.exec("CREATE TABLE IF NOT EXISTS Genres ("
+                            "genre_id SERIAL PRIMARY KEY, "
+                            "genre_name VARCHAR(50) NOT NULL UNIQUE);"))
             {
-                atributes.push_back(rec.fieldName(j));
+                qDebug() << "Ошибка Genres:" << query.lastError().text();
             }
-            atributes_by_table.push_back(atributes);
-            atributes.clear();
+
+            if (!query.exec("CREATE TABLE IF NOT EXISTS Artists ("
+                            "artist_id SERIAL PRIMARY KEY, "
+                            "artist_name VARCHAR(100) NOT NULL, "
+                            "country VARCHAR(50) DEFAULT 'Не указана', "
+                            "debut_year INT CHECK (debut_year >= 1948 AND debut_year <= 2026));"))
+            {
+                qDebug() << "Ошибка Artists:" << query.lastError().text();
+            }
+
+            if (!query.exec("CREATE TABLE IF NOT EXISTS Albums ("
+                            "album_id SERIAL PRIMARY KEY, "
+                            "title VARCHAR(150) NOT NULL, "
+                            "release_year INT NOT NULL CHECK (release_year >= 1948), "
+                            "artist_id INT NOT NULL, "
+                            "total_duration INT NOT NULL DEFAULT 0 CHECK (total_duration >= 0), "
+                            "FOREIGN KEY (artist_id) REFERENCES Artists(artist_id));"))
+            {
+                qDebug() << "Ошибка Albums:" << query.lastError().text();
+            }
+
+            if (!query.exec("CREATE TABLE IF NOT EXISTS Tracks ("
+                            "track_id SERIAL PRIMARY KEY, "
+                            "title VARCHAR(150) NOT NULL, "
+                            "duration_sec INT NOT NULL CHECK (duration_sec > 0), "
+                            "track_number INT NOT NULL CHECK (track_number > 0), "
+                            "album_id INT NOT NULL, "
+                            "genre_id INT NOT NULL, "
+                            "FOREIGN KEY (album_id) REFERENCES Albums(album_id), "
+                            "FOREIGN KEY (genre_id) REFERENCES Genres(genre_id));"))
+            {
+                qDebug() << "Ошибка Tracks:" << query.lastError().text();
+            }
+
+            if (!query.exec("CREATE TABLE IF NOT EXISTS Playlists ("
+                            "playlist_id SERIAL PRIMARY KEY, "
+                            "playlist_name VARCHAR(100) NOT NULL UNIQUE, "
+                            "created_at DATE NOT NULL DEFAULT CURRENT_DATE);"))
+            {
+                qDebug() << "Ошибка Playlists:" << query.lastError().text();
+            }
+
+            if (!query.exec("CREATE TABLE IF NOT EXISTS Playlist_Tracks ("
+                            "playlist_id INT, "
+                            "track_id INT, "
+                            "added_date DATE NOT NULL DEFAULT CURRENT_DATE, "
+                            "PRIMARY KEY (playlist_id, track_id), "
+                            "FOREIGN KEY (playlist_id) REFERENCES Playlists(playlist_id), "
+                            "FOREIGN KEY (track_id) REFERENCES Tracks(track_id));"))
+            {
+                qDebug() << "Ошибка Playlist_Tracks:" << query.lastError().text();
+            }
+
+            QString color = "green";
+            emit sig_db->set_color(GUI_OBJ::CONN_BTN, color);
+
+            QStringList tableList = db->tables();
+
+            if (!tableList.isEmpty()) emit sig_db->return_tables(tableList);
+
+            QStringList atributes;
+            for (int i = 0; i < tableList.size(); i++)
+            {
+                QSqlRecord rec = db->record(tableList[i]);
+                for (int j = 0; j < rec.count(); j++)
+                {
+                    atributes.push_back(rec.fieldName(j));
+                }
+                atributes_by_table.push_back(atributes);
+                atributes.clear();
+            }
+
+            emit sig_db->return_atributes(atributes_by_table);
+
+
         }
-
-        emit sig_db->return_atributes(atributes_by_table);
-
-
+        else
+        {
+            QString color = "red";
+            emit sig_db->set_color(GUI_OBJ::CONN_BTN, color);
+            qDebug() << "Не подключился к БД:" << db->lastError().text();
+        }
     }
     else
     {
-        qDebug() << "Не подключился к БД:" << db->lastError().text();
+        QString color = "red";
+
+        if (db->isOpen())
+        {
+            db->close();
+            qDebug() << "Отключено от БД";
+            emit sig_db->set_color(GUI_OBJ::CONN_BTN, color);
+        }
     }
 
 }
@@ -226,8 +244,11 @@ void SQL_DB::SQL_INDEX(QString &TableName, QString &Atr)
     if (!query.exec("CREATE INDEX IF NOT EXISTS " + indexName + " ON " + TableName.trimmed() + " (" + Atr.trimmed() + ");"))
     {
         qDebug() << "Ошибка создания индекса:" << query.lastError().text();
+        emit sig_db->index_state(false);
+        return;
     }
 
+    emit sig_db->index_state(true);
 }
 
 void SQL_DB::SQL_TABLE_ALL(const QString &TableName)
@@ -291,9 +312,10 @@ bool SQL_DB::SQL_INSERT(const QString &TableName, std::vector<QString> atribute,
     if (!query.exec())
     {
         qDebug() << "Ошибка вставки данных:" << query.lastError().text();
+        emit sig_db->insert_state(false);
         return false;
     }
-
+    emit sig_db->insert_state(true);
     return true;
 }
 
@@ -320,8 +342,16 @@ void SQL_DB::SQL_UPDATE(QString &TableName,QString &New_atr,QString &New_val,QSt
     query.bindValue(":cond_val", isIntCond ? QVariant(intCond) : QVariant(Cond_value.trimmed()));
 
 
-    if (!query.exec()) qDebug() << "Ошибка обновление данных:" << query.lastError().text();
-    else qDebug() << "Обновлено строк:" << query.numRowsAffected();
+    if (!query.exec())
+    {
+        qDebug() << "Ошибка обновление данных:" << query.lastError().text();
+        emit sig_db->update_state(false);
+    }
+    else
+    {
+        qDebug() << "Обновлено строк:" << query.numRowsAffected();
+        emit sig_db->update_state(true);
+    }
 
 }
 

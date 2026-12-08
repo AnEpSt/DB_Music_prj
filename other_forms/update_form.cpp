@@ -12,7 +12,7 @@ update_form::update_form(all_signals *sig, QWidget *parent)
         sig_upd = sig;
     }
 
-    connect(sig_upd,&all_signals::info_for_insert,this, &update_form::set_form);
+    connect(sig_upd,&all_signals::info_for_update,this, &update_form::set_form);
     connect(ui_upd->TableBox,&QComboBox::currentIndexChanged,[this](int id)
             {
                 ui_upd->AtrBox->clear();
@@ -42,11 +42,23 @@ void update_form::set_form(const  QStringList &tables,std::vector<QStringList> &
     tables_upd = tables;
     atr_by_tables_upd = atr_by_tables;
 
-    ui_upd->TableBox->clear();
-    ui_upd->AtrBox->clear();
-    ui_upd->conditionBox->clear();
+    if (nullptr != ui_upd->TableBox) ui_upd->TableBox->clear();
+    if (nullptr != ui_upd->AtrBox) ui_upd->AtrBox->clear();
+    if (nullptr != ui_upd->conditionBox) ui_upd->conditionBox->clear();
 
-    ui_upd->TableBox->addItems(tables);
-    ui_upd->AtrBox->addItems(atr_by_tables[0]);
-    ui_upd->conditionBox->addItems(atr_by_tables[0]);
+    if (nullptr != ui_upd->TableBox) ui_upd->TableBox->addItems(tables);
+    /*if (nullptr != ui_upd->AtrBox) ui_upd->AtrBox->addItems(atr_by_tables[0]);
+    if (nullptr != ui_upd->conditionBox) ui_upd->conditionBox->addItems(atr_by_tables[0]);*/
+}
+
+void update_form::set_state(bool state)
+{
+    if (state)
+    {
+        ui_upd->UpdateButton->setStyleSheet("background-color:green;");
+    }
+    else
+    {
+        ui_upd->UpdateButton->setStyleSheet("background-color:red;");
+    }
 }

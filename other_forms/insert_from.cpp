@@ -29,6 +29,7 @@ insert_from::insert_from(all_signals *sig, QWidget *parent)
 
                 emit sig_insert->insert_in_bd(TableName,atribute,Value);
             });
+    connect(sig_insert,&all_signals::insert_state,this, &insert_from::set_state);
 }
 
 insert_from::~insert_from()
@@ -40,20 +41,17 @@ void insert_from::set_form(QStringList tables,std::vector<QStringList> atr_by_ta
 {
     atr_by_tables_insert = atr_by_tables;
     ui_insert->comboBox->addItems(tables);
-    for(int i = 0; i < atr_by_tables.at(0).size(); i++)
+
+    if (!atr_by_tables_insert.empty())
     {
-        QLineEdit *line = new QLineEdit(this);
-        QLabel *label = new QLabel(atr_by_tables[0][i]);
-        lines_gui.push_back(line);
-        label_gui.push_back(label);
-        ui_insert->Atributes_Layout->addWidget(label);
-        ui_insert->Atributes_Layout->addWidget(line);
+        set_lines(0);
     }
-    ui_insert->Atributes_Layout->addStretch();
 }
 
 void insert_from::set_lines(int id)
 {
+    if (id < 0 || id >= atr_by_tables_insert.size()) return;
+
     if (lines_gui.size() < atr_by_tables_insert[id].size())
     {
         while (lines_gui.size() != atr_by_tables_insert[id].size())
@@ -81,3 +79,14 @@ void insert_from::set_lines(int id)
     }
 }
 
+void insert_from::set_state(bool state)
+{
+    if (state)
+    {
+        ui_insert->TableButton->setStyleSheet("background-color:green;");
+    }
+    else
+    {
+        ui_insert->TableButton->setStyleSheet("background-color:red;");
+    }
+}

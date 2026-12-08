@@ -31,6 +31,7 @@ public slots:
 
     void set_form(QStringList tables,std::vector<QStringList> atr_by_tables);
     void set_lines(int id);
+    void set_state(bool state);
 
 };
 

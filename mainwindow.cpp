@@ -57,6 +57,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(ui->connect_Button, &QPushButton::clicked,[this]()
             {
+
                 emit sig_mw->data_base_get_connect();
             });
     connect(sig_mw,&all_signals::set_color,this, &MainWindow::set_obj_color);
@@ -91,7 +92,7 @@ MainWindow::MainWindow(QWidget *parent)
                 if (IS_BD_CONNECT)
                 {
                     UPDATE_FORM->show();
-                    emit sig_mw->info_for_insert(tables_gui,atr_by_tables_gui);
+                    emit sig_mw->info_for_update(tables_gui,atr_by_tables_gui);
                 }
             });
     connect(ui->indexButton, &QPushButton::clicked,[this]()
@@ -99,9 +100,19 @@ MainWindow::MainWindow(QWidget *parent)
                 if (IS_BD_CONNECT)
                 {
                     INDEX_FORM->show();
-                    emit sig_mw->info_for_insert(tables_gui,atr_by_tables_gui);
+                    emit sig_mw->info_for_index(tables_gui,atr_by_tables_gui);
                 }
             });
+    connect(ui->tabWidget, &QTabWidget::currentChanged,[this](int index)
+                {
+                    QString table = "";
+                    if (IS_BD_CONNECT)
+                    {
+                        TAB_ROWS = 1;
+                        table = ui->tabWidget->tabText(index);
+                        emit sig_mw->read_table_all(table);
+                    }
+                });
 }
 
 MainWindow::~MainWindow()
@@ -116,12 +127,21 @@ void MainWindow::set_obj_color(GUI_OBJ OBJ, QString color)
     {
         case CONN_BTN:
         {
-            IS_BD_CONNECT = 1;
+
             ui->connect_Button->setStyleSheet("background-color:"+color+";");
             if ("green" == color)
             {
+                IS_BD_CONNECT = 1;
                 ui->tabWidget->clear();
                 ui->tabWidget->show();
+            }
+            else
+            {
+                IS_BD_CONNECT = 0;
+                tables_in_tabs->clear();
+                tables_gui.clear();
+                atr_by_tables_gui.clear();
+                ui->tabWidget->clear();
             }
         }break;
     }
@@ -157,14 +177,17 @@ void MainWindow::set_atributes(std::vector<QStringList> atr_by_tables)
 void MainWindow::set_table(QStringList rows)
 {
     QStringList atribut;
-    tables_in_tabs->at(ui->comboBox->currentIndex())->setRowCount(0);
+    int Table_id = 0;
+    Table_id = (1 == TAB_ROWS) ? ui->tabWidget->currentIndex() : ui->comboBox->currentIndex();
+    tables_in_tabs->at(Table_id)->setRowCount(0);
     for (int i =0; i < rows.size(); i++)
     {
         atribut = rows[i].split("|");
-        tables_in_tabs->at(ui->comboBox->currentIndex())->insertRow(i);
+        tables_in_tabs->at(Table_id)->insertRow(i);
         for (int j = 0; j < atribut.size(); j++)
         {
-            tables_in_tabs->at(ui->comboBox->currentIndex())->setItem(i,j,new QTableWidgetItem(atribut[j].trimmed()));
+            tables_in_tabs->at(Table_id)->setItem(i,j,new QTableWidgetItem(atribut[j].trimmed()));
         }
     }
+    TAB_ROWS = 0;
 }

@@ -25,6 +25,7 @@ public:
 
 public slots:
     void set_form(const QStringList &tables, std::vector<QStringList> &atr_by_tables);
+    void set_state(bool state);
 
 };
 

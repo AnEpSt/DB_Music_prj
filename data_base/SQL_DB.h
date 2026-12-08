@@ -25,6 +25,8 @@ private:
 
     std::vector<QStringList> atributes_by_table;
 
+    bool IS_CONNECT = 0;
+
 public:
     SQL_DB(all_signals *sig);
 
